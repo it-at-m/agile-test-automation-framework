@@ -9,6 +9,7 @@ import ataf.rest.model.Operation;
 import ataf.rest.model.RetryConfig;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.HttpClientConfig;
+import io.restassured.config.HttpClientType;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -67,10 +68,9 @@ public class RequestHelper {
      * and all necessary configurations.
      *
      * <p>
-     * Timeouts go through {@link HttpClientConfig}'s duration settings. REST Assured 7 removed
-     * Apache HttpClient 4, and {@code setParam} only accepts the old parameter names that still
-     * have a replacement. {@code http.connection-manager.timeout} is not one of them and fails
-     * the request.
+     * Timeouts go through {@link HttpClientConfig}'s duration settings. The client is Apache
+     * HttpClient 5, because the JDK client does not apply the read timeout while reading the
+     * response body.
      * </p>
      *
      * @param connectTimeoutMs connection timeout in milliseconds
@@ -81,6 +81,7 @@ public class RequestHelper {
         RequestSpecBuilder builder = new RequestSpecBuilder();
 
         HttpClientConfig httpClientConfig = HttpClientConfig.httpClientConfig()
+                .client(HttpClientType.APACHE5)
                 .connectTimeout(Duration.ofMillis(connectTimeoutMs))
                 .readTimeout(Duration.ofMillis(socketTimeoutMs))
                 .connectionRequestTimeout(Duration.ofMillis(connectTimeoutMs));

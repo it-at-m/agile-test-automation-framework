@@ -25,19 +25,24 @@
             <version>7.0.0</version>
         </dependency>
 
-        <!-- REST Assured 7 no longer brings a path engine. Main code calls response.jsonPath(). -->
+        <!-- REST Assured 7 no longer brings a path engine. jsonPath() and XML path() need these. -->
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>json-path-gpath</artifactId>
             <version>7.0.0</version>
         </dependency>
 
-        <!-- Mockito mock(Response) reflects xmlPath(), which needs XmlPath on the test classpath. -->
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>xml-path-gpath</artifactId>
             <version>7.0.0</version>
-            <scope>test</scope>
+        </dependency>
+
+        <!-- The JDK client does not apply readTimeout to the response body. Apache HttpClient 5 does. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>http-client-apache5</artifactId>
+            <version>7.0.0</version>
         </dependency>
 
         <!-- Source: https://mvnrepository.com/artifact/io.rest-assured/json-schema-validator -->
