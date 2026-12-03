@@ -1,14 +1,20 @@
 name: Label PRs
 
+# pull_request_target is blocked on public repos unless an Actions event policy
+# allows it. pull_request still grants the write token below for same-repo PRs.
 on:
-  - pull_request_target
+  - pull_request
 
 jobs:
   pr-labeler:
+    # Fork and Dependabot pull requests get a read-only token, so labeling them fails.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       pull-requests: write
       issues: write # permission to create labels if not exist
     runs-on: ubuntu-latest
     steps:
-      - uses: it-at-m/lhm_actions/action-templates/actions/action-pr-labeler@4485daa4781dde13e7d9d5f4d8acbe33f993299c # v1.7.0
+      - uses: it-at-m/lhm_actions/action-templates/actions/action-pr-labeler@e09379ce5903563b0b9e30dde43a359119c1cf3a # v1.8.0
