@@ -137,8 +137,8 @@ public class RequestHelper {
      * @param socketTimeoutMs Socket timeout in milliseconds
      */
     public void setTimeouts(int connectTimeoutMs, int socketTimeoutMs) {
-        TIMEOUT_HOLDER_MAP.put(Thread.currentThread().threadId(), connectTimeoutMs);
         reconfigureTimeout(connectTimeoutMs, socketTimeoutMs);
+        TIMEOUT_HOLDER_MAP.put(Thread.currentThread().threadId(), connectTimeoutMs);
     }
 
     /**
