@@ -22,10 +22,30 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
-            <version>6.3.0</version>
+            <version>7.0.0</version>
         </dependency>
 
-        <!-- Source: https://mvnrepository.com/artifact/io.rest-assured/rest-assured -->
+        <!-- REST Assured 7 no longer brings a path engine. jsonPath() and XML path() need these. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <version>7.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>xml-path-gpath</artifactId>
+            <version>7.0.0</version>
+        </dependency>
+
+        <!-- The JDK client does not apply readTimeout to the response body. Apache HttpClient 5 does. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>http-client-apache5</artifactId>
+            <version>7.0.0</version>
+        </dependency>
+
+        <!-- Source: https://mvnrepository.com/artifact/io.rest-assured/json-schema-validator -->
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>json-schema-validator</artifactId>
