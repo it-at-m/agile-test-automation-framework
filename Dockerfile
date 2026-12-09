@@ -3,6 +3,6 @@
 # please see https://access.redhat.com/documentation/en-us/red_hat_jboss_middleware_for_openshift/3/html/red_hat_java_s2i_for_openshift/
 # All other variations must be approved by KM8
 
-FROM registry.access.redhat.com/ubi9/openjdk-17-runtime:latest@sha256:fd7dd464d7dcf88964f2330978666ef511b8065e16fecf22455d65a3f9f65491
+FROM registry.access.redhat.com/ubi9/openjdk-17-runtime:latest@sha256:3014f287a3b653ebcbe48fcbb8854d7230d8dbd708dec65b7df35ec48bcf5f40
 
 COPY target/*.jar /deployments/application.jar
