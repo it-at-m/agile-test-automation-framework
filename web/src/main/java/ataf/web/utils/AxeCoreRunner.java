@@ -1,33 +1,25 @@
 package ataf.web.utils;
 
 import ataf.web.model.AxeViolation;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.deque.html.axecore.results.CheckedNode;
+import com.deque.html.axecore.results.Results;
+import com.deque.html.axecore.results.Rule;
+import com.deque.html.axecore.selenium.AxeBuilder;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Runs the axe-core accessibility engine against the page that is currently open in the browser.
- * The axe script ships as a classpath resource ({@code axe/axe.min.js}, vendored from axe-core
- * 4.10.3, Mozilla Public License 2.0) and is injected through Selenium, so the check works on any
- * page the suite already navigated to, without a build step or a network download at test time.
+ * The axe script is supplied by the Deque axe-core Selenium dependency and injected through
+ * Selenium, so the check works on any page the suite already navigated to.
  */
 public class AxeCoreRunner {
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final String AXE_RESOURCE = "/axe/axe.min.js";
     private static final List<String> IMPACT_ORDER = List.of("minor", "moderate", "serious", "critical");
-
-    private static volatile String axeScript;
 
     private final WebDriver driver;
 
@@ -43,33 +35,55 @@ public class AxeCoreRunner {
      * @param disabledRules axe rule ids to skip; empty means none
      */
     public List<AxeViolation> analyze(Set<String> runOnlyTags, Set<String> disabledRules) {
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-        js.executeScript(loadAxeScript());
-        Map<String, Object> options = buildOptions(runOnlyTags, disabledRules);
-        Object raw = js.executeAsyncScript(
-                "var done = arguments[arguments.length - 1];"
-                        + "axe.run(document, arguments[0]).then(function (results) {"
-                        + "  done(JSON.stringify({violations: results.violations.map(function (v) {"
-                        + "    return {id: v.id, impact: v.impact, help: v.help, helpUrl: v.helpUrl,"
-                        + "      failureSummary: (v.nodes.length ? v.nodes[0].failureSummary : ''),"
-                        + "      targets: v.nodes.reduce(function (all, n) { return all.concat(n.target); }, [])};"
-                        + "  })}));"
-                        + "}).catch(function (err) { done(JSON.stringify({error: String(err)})); });",
-                options);
-        return parseViolations(String.valueOf(raw));
-    }
-
-    private static Map<String, Object> buildOptions(Set<String> runOnlyTags, Set<String> disabledRules) {
-        Map<String, Object> options = new java.util.LinkedHashMap<>();
+        AxeBuilder builder = new AxeBuilder();
         if (runOnlyTags != null && !runOnlyTags.isEmpty()) {
-            options.put("runOnly", Map.of("type", "tag", "values", List.copyOf(runOnlyTags)));
+            builder.withTags(List.copyOf(runOnlyTags));
         }
         if (disabledRules != null && !disabledRules.isEmpty()) {
-            Map<String, Object> rules = new java.util.LinkedHashMap<>();
-            disabledRules.forEach(rule -> rules.put(rule, Map.of("enabled", false)));
-            options.put("rules", rules);
+            builder.disableRules(List.copyOf(disabledRules));
         }
-        return options;
+
+        Duration scriptTimeout = driver.manage().timeouts().getScriptTimeout();
+        Duration pageLoadTimeout = driver.manage().timeouts().getPageLoadTimeout();
+        builder.setTimeout((int) Math.max(1, scriptTimeout.toSeconds()));
+        try {
+            Results results = builder.analyze(driver);
+            if (results.isErrored()) {
+                throw new IllegalStateException("axe-core could not analyze the page: " + results.getErrorMessage());
+            }
+            return toViolations(results.getViolations());
+        } finally {
+            driver.manage().timeouts().scriptTimeout(scriptTimeout);
+            driver.manage().timeouts().pageLoadTimeout(pageLoadTimeout);
+        }
+    }
+
+    static List<AxeViolation> toViolations(List<Rule> rules) {
+        List<AxeViolation> violations = new ArrayList<>();
+        if (rules == null) {
+            return violations;
+        }
+        for (Rule rule : rules) {
+            List<String> targets = new ArrayList<>();
+            String failureSummary = "";
+            for (CheckedNode node : rule.getNodes()) {
+                Object target = node.getTarget();
+                if (target instanceof List<?> selectors) {
+                    selectors.forEach(selector -> targets.add(String.valueOf(selector)));
+                } else if (target != null) {
+                    targets.add(String.valueOf(target));
+                }
+                if (failureSummary.isBlank() && node.getFailureSummary() != null) {
+                    failureSummary = node.getFailureSummary();
+                }
+            }
+            String impact = rule.getImpact();
+            violations.add(new AxeViolation(
+                    rule.getId(), impact == null || impact.isBlank() ? "minor" : impact,
+                    rule.getHelp(), rule.getHelpUrl(), targets, failureSummary));
+        }
+        violations.sort(Comparator.comparingInt(violation -> -IMPACT_ORDER.indexOf(violation.impact().toLowerCase(Locale.ROOT))));
+        return violations;
     }
 
     /**
@@ -99,43 +113,4 @@ public class AxeCoreRunner {
         return report.toString();
     }
 
-    /** Parses the JSON produced by the browser side of {@link #analyze}. */
-    static List<AxeViolation> parseViolations(String json) {
-        JsonNode root = MAPPER.readTree(json);
-        if (root.has("error")) {
-            throw new IllegalStateException("axe-core could not analyze the page: " + root.get("error").asText());
-        }
-        List<AxeViolation> violations = new ArrayList<>();
-        for (JsonNode node : root.get("violations")) {
-            List<String> targets = new ArrayList<>();
-            node.get("targets").forEach(target -> targets.add(target.asText()));
-            violations.add(new AxeViolation(
-                    node.get("id").asText(),
-                    node.path("impact").isMissingNode() || node.get("impact").isNull() ? "minor" : node.get("impact").asText(),
-                    node.path("help").isMissingNode() ? "" : node.get("help").asText(),
-                    node.path("helpUrl").isMissingNode() ? "" : node.get("helpUrl").asText(),
-                    targets,
-                    node.path("failureSummary").isMissingNode() ? "" : node.get("failureSummary").asText()));
-        }
-        violations.sort(Comparator.comparingInt(violation -> -IMPACT_ORDER.indexOf(violation.impact().toLowerCase(Locale.ROOT))));
-        return violations;
-    }
-
-    private static String loadAxeScript() {
-        if (axeScript == null) {
-            synchronized (AxeCoreRunner.class) {
-                if (axeScript == null) {
-                    try (InputStream stream = AxeCoreRunner.class.getResourceAsStream(AXE_RESOURCE)) {
-                        if (stream == null) {
-                            throw new IllegalStateException("Classpath resource " + AXE_RESOURCE + " is missing");
-                        }
-                        axeScript = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-                    } catch (IOException e) {
-                        throw new UncheckedIOException("Could not read " + AXE_RESOURCE, e);
-                    }
-                }
-            }
-        }
-        return axeScript;
-    }
 }
