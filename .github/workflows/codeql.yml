@@ -33,10 +33,10 @@ jobs:
       python: ${{ steps.filter.outputs.python }}
     steps:
       - name: Checkout repository
-        uses: it-at-m/lhm_actions/action-templates/actions/action-checkout@e09379ce5903563b0b9e30dde43a359119c1cf3a # v1.8.0
+        uses: it-at-m/lhm_actions/action-templates/actions/action-checkout@5ff833ac4a8f5c952050a8f341a0a1a248e42801 # v1.9.0
       - name: Path Filter
         id: filter
-        uses: it-at-m/lhm_actions/action-templates/actions/action-filter@e09379ce5903563b0b9e30dde43a359119c1cf3a # v1.8.0
+        uses: it-at-m/lhm_actions/action-templates/actions/action-filter@5ff833ac4a8f5c952050a8f341a0a1a248e42801 # v1.9.0
 
   codeql-java:
     name: Analyze Java source files
@@ -47,7 +47,7 @@ jobs:
       matrix:
         build-path: ["./"]
     steps:
-      - uses: it-at-m/lhm_actions/action-templates/actions/action-codeql@e09379ce5903563b0b9e30dde43a359119c1cf3a # v1.8.0
+      - uses: it-at-m/lhm_actions/action-templates/actions/action-codeql@5ff833ac4a8f5c952050a8f341a0a1a248e42801 # v1.9.0
         if: ${{ env.analyze-java == 'true' && (github.ref_name == 'main' || needs.check-changes.outputs.java == 'true') }}
         with:
           codeql-language: java-kotlin
