@@ -49,7 +49,7 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>json-schema-validator</artifactId>
-            <version>7.0.0</version> <!-- gleiche Version wie rest-assured -->
+            <version>7.0.1</version> <!-- gleiche Version wie rest-assured -->
         </dependency>
 
         <!-- Source: https://mvnrepository.com/artifact/org.mockito/mockito-core -->
