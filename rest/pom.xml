@@ -35,7 +35,7 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>xml-path-gpath</artifactId>
-            <version>7.0.0</version>
+            <version>7.0.1</version>
         </dependency>
 
         <!-- The JDK client does not apply readTimeout to the response body. Apache HttpClient 5 does. -->
