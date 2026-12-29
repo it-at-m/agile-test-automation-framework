@@ -42,7 +42,7 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>http-client-apache5</artifactId>
-            <version>7.0.0</version>
+            <version>7.0.1</version>
         </dependency>
 
         <!-- Source: https://mvnrepository.com/artifact/io.rest-assured/json-schema-validator -->
