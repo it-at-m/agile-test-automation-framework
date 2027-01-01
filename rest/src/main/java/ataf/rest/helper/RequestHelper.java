@@ -9,11 +9,13 @@ import ataf.rest.model.Operation;
 import ataf.rest.model.RetryConfig;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.HttpClientConfig;
+import io.restassured.config.HttpClientType;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,17 +68,9 @@ public class RequestHelper {
      * and all necessary configurations.
      *
      * <p>
-     * <strong>Important:</strong> We intentionally do <em>not</em> provide a custom Apache
-     * {@code HttpClient}
-     * via {@code httpClientFactory}. REST Assured may internally cast the returned client to
-     * {@code org.apache.http.impl.client.AbstractHttpClient}. Newer Apache clients (e.g.
-     * {@code InternalHttpClient})
-     * are not compatible with that cast and would cause a {@code GroovyCastException} at runtime.
-     *
-     * <p>
-     * Instead, we set the Apache HttpClient timeouts via REST Assured's
-     * {@link HttpClientConfig#setParam(String, Object)}
-     * to stay compatible with REST Assured's internal client handling.
+     * Timeouts go through {@link HttpClientConfig}'s duration settings. The client is Apache
+     * HttpClient 5, because the JDK client does not apply the read timeout while reading the
+     * response body.
      * </p>
      *
      * @param connectTimeoutMs connection timeout in milliseconds
@@ -87,9 +81,10 @@ public class RequestHelper {
         RequestSpecBuilder builder = new RequestSpecBuilder();
 
         HttpClientConfig httpClientConfig = HttpClientConfig.httpClientConfig()
-                .setParam("http.connection.timeout", connectTimeoutMs)
-                .setParam("http.socket.timeout", socketTimeoutMs)
-                .setParam("http.connection-manager.timeout", (long) connectTimeoutMs);
+                .client(HttpClientType.APACHE5)
+                .connectTimeout(Duration.ofMillis(connectTimeoutMs))
+                .readTimeout(Duration.ofMillis(socketTimeoutMs))
+                .connectionRequestTimeout(Duration.ofMillis(connectTimeoutMs));
 
         RestAssuredConfig restAssuredConfig = RestAssuredConfig.config()
                 .httpClient(httpClientConfig)
@@ -142,8 +137,8 @@ public class RequestHelper {
      * @param socketTimeoutMs Socket timeout in milliseconds
      */
     public void setTimeouts(int connectTimeoutMs, int socketTimeoutMs) {
-        TIMEOUT_HOLDER_MAP.put(Thread.currentThread().threadId(), connectTimeoutMs);
         reconfigureTimeout(connectTimeoutMs, socketTimeoutMs);
+        TIMEOUT_HOLDER_MAP.put(Thread.currentThread().threadId(), connectTimeoutMs);
     }
 
     /**
