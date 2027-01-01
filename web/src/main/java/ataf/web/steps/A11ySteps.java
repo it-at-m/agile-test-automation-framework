@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -40,13 +41,12 @@ public class A11ySteps {
      */
     @Dann("sollte die Seite keine Accessibility-Verletzungen mit Impact {string} haben.")
     public void thePageShouldHaveNoAccessibilityViolationsWithImpact(String minImpact) {
-        boolean enabled = TestProperties.getProperty("testautomation.a11y.enabled", false, true).orElse(true);
-        if (!enabled) {
+        if (!a11yEnabled()) {
             ScenarioLogManager.getLogger().info("Accessibility check skipped (testautomation.a11y.enabled=false).");
             return;
         }
-        Set<String> tags = csvProperty("testautomation.a11y.tags");
-        Set<String> disabledRules = csvProperty("testautomation.a11y.disabled.rules");
+        Set<String> tags = csvProperty("a11y.tags");
+        Set<String> disabledRules = csvProperty("a11y.disabled.rules");
 
         List<AxeViolation> all = new AxeCoreRunner(DriverUtil.getDriver()).analyze(tags, disabledRules);
         List<AxeViolation> failing = AxeCoreRunner.withImpactAtLeast(all, minImpact);
@@ -63,6 +63,26 @@ public class A11ySteps {
                             + "See the attached axe-violations.txt for details. First violation: " + failing.get(0).id()
                             + " (" + failing.get(0).impact() + ") on " + String.join(", ", failing.get(0).targets()));
         }
+    }
+
+    /**
+     * Reads {@code testautomation.a11y.enabled}. {@link TestProperties} stores every property without
+     * its {@code testautomation.} prefix, so the lookup key is {@code a11y.enabled}. The documented key
+     * is untyped and therefore arrives as a string; a boolean value is accepted as well.
+     *
+     * @return false only when the property is present and reads as false
+     */
+    private static boolean a11yEnabled() {
+        Optional<Object> configured = TestProperties.getProperty("a11y.enabled", false);
+        if (configured.isEmpty() || configured.get() == null) {
+            return true;
+        }
+        Object value = configured.get();
+        if (value instanceof Boolean) {
+            return (Boolean) value;
+        }
+        String text = String.valueOf(value).trim();
+        return text.isEmpty() || Boolean.parseBoolean(text);
     }
 
     private static Set<String> csvProperty(String name) {

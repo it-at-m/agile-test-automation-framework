@@ -1,5 +1,6 @@
 package ataf.web.utils;
 
+import ataf.web.controls.FrameControls;
 import ataf.web.model.AxeViolation;
 import com.deque.html.axecore.results.CheckedNode;
 import com.deque.html.axecore.results.Results;
@@ -55,6 +56,9 @@ public class AxeCoreRunner {
         } finally {
             driver.manage().timeouts().scriptTimeout(scriptTimeout);
             driver.manage().timeouts().pageLoadTimeout(pageLoadTimeout);
+            // The analysis can leave the driver outside a previously selected iframe, so the cached
+            // frame is dropped and the next switchToFrame re-enters it.
+            FrameControls.setCurrentFrameUnknown();
         }
     }
 
